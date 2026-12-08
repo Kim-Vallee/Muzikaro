@@ -8,7 +8,6 @@ export const load: PageServerLoad = async ({ locals, url }) => {
     let isAuthenticated = Boolean(locals.user);
 
     // Clean URL before any db call
-
     const URLparams = new URLSearchParams(url.searchParams);
     for (const [key, value] of URLparams.entries()) {
         if (!value.trim()) {

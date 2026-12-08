@@ -4,6 +4,8 @@
     import type { PageProps } from "./$types";
     import { goto } from "$app/navigation";
     import { enhance } from "$app/forms";
+    import { redirect } from "@sveltejs/kit";
+    import { setFlash, type FlashMessage } from "$lib/flash";
 
     let { data }: PageProps = $props();
 
@@ -430,8 +432,10 @@
                 <h2 class="text-xl font-semibold text-white">Delete track?</h2>
                 <p class="mt-3 text-sm text-gray-400">
                     Are you sure you want to delete <span
-                        class="font-medium text-white">{data.track.title}</span
-                    >?
+                        class="font-medium text-white"
+                    >
+                        {data.track.title}
+                    </span>?
                 </p>
                 <div class="mt-6 flex justify-end gap-3">
                     <button
@@ -441,21 +445,17 @@
                     >
                         Cancel
                     </button>
-                    <form
-                        action="/?/delete_track"
-                        method="POST"
-                        use:enhance={({}) => {
-                            return async ({ update }) => {
-                                closeDeleteModal();
-                                showFormResult = true;
-                                setTimeout(
-                                    () => (showFormResult = false),
-                                    5000,
-                                );
-                                update();
-                            };
-                        }}
-                    >
+                    <form action="?/delete_track" method="POST" use:enhance={() => {
+                        return async ({result, update}) => {
+                            if (result.type === 'success') {
+                                const message = result.data as FlashMessage;
+                                setFlash(message);
+                                await goto('/');
+                            }
+
+                            await update();
+                        }
+                    }}>
                         <input
                             type="hidden"
                             value={data.track.id}

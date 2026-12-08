@@ -3,10 +3,11 @@
 
     import WaveSurfer from "wavesurfer.js";
     import { onMount } from "svelte";
-    import { fade } from "svelte/transition";
+    import { fly } from "svelte/transition";
     import { enhance } from "$app/forms";
     import Tagify from "@yaireo/tagify";
     import { goto } from "$app/navigation";
+    import { getFlash, type FlashMessage } from "$lib/flash";
 
     let { data, form }: PageProps = $props();
     let activeTrackId: number | null = $state(null);
@@ -26,8 +27,18 @@
     let totalPages = $derived(data.totalPages);
     let totalTracks = $derived(data.totalTracks);
 
+    // Flash messages
+    let showFlashMessage: boolean | null = $state(false);
+    let flashMessages: FlashMessage[] = $state([]);
+
     let searchInputClasses =
         "rounded-lg w-full border bg-gray-800 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 py-3 px-4";
+
+    const flashMessageClasses: Record<FlashMessage["type"], string> = {
+        success: "border-green-500/40 bg-green-950/95",
+        warning: "border-orange-500/40 bg-orange-950/95",
+        error: "border-red-500/40 bg-red-950/95",
+    };
 
     const isAuthenticated = $derived(Boolean(data.isAuthenticated));
 
@@ -100,6 +111,16 @@
     }
 
     onMount(() => {
+        // Get the flash messages
+        flashMessages = getFlash();
+        $inspect(flashMessages, flashMessages[0], flashMessages.length);
+        if (flashMessages.length > 0) {
+            showFlashMessage = true;
+            $inspect(showFlashMessage);
+            setTimeout(() => (showFlashMessage = false), 5000);
+        }
+
+        // Setup the waveforms
         const instances: Array<{ destroy: () => void }> = [];
 
         if (tagFilterInput) {
@@ -142,23 +163,35 @@
     <!-- Main Content -->
     <div class="max-w-7xl mx-auto px-6 py-6">
         <div class="mx-auto py-8">
-            {#if isAuthenticated && showFormResult}
-                {#if form?.success}
-                    <div
-                        class="fixed inset-x-0 mx-auto top-4 w-5xl z-50 border rounded-xl text-sm text-white text-center border-green-500/40 bg-green-950/95 py-3"
-                        out:fade
-                        in:fade
-                    >
-                        {form?.message}
-                    </div>
-                {:else}
-                    <div
-                        class="fixed inset-x-0 mx-auto top-4 w-5xl z-50 border rounded-xl text-sm text-white text-center border-red-500/40 bg-red-950/95 py-3"
-                        out:fade
-                        in:fade
-                    >
-                        {form?.error}
-                    </div>
+            {#if isAuthenticated}
+                {#if showFormResult}
+                    {#if form?.success}
+                        <div
+                            class="fixed inset-x-0 mx-auto top-4 w-5xl z-50 border rounded-xl text-sm text-white text-center border-green-500/40 bg-green-950/95 py-3"
+                            transition:fly|global={{ duration: 1000, x: 200 }}
+                        >
+                            {form?.message}
+                        </div>
+                    {:else}
+                        <div
+                            class="fixed inset-x-0 mx-auto top-4 w-5xl z-50 border rounded-xl text-sm text-white text-center border-red-500/40 bg-red-950/95 py-3"
+                            transition:fly|global={{ duration: 1000, x: 200 }}
+                        >
+                            {form?.error}
+                        </div>
+                    {/if}
+                {/if}
+                {#if showFlashMessage}
+                    {#each flashMessages as msg}
+                        <div
+                            class="fixed inset-x-0 mx-auto top-4 w-5xl z-50 border rounded-xl text-sm text-white text-center py-3 {flashMessageClasses[
+                                msg.type
+                            ]}"
+                            transition:fly|global={{ duration: 500, x: 200 }}
+                        >
+                            {msg.message}
+                        </div>
+                    {/each}
                 {/if}
             {/if}
             <h1 class="text-3xl font-bold text-white mb-6">
@@ -330,15 +363,15 @@
                                     >
                                         <div class="flex items-center gap-2">
                                             <span>Duration</span>
-                                            <span class="text-gray-200"
-                                                >{Math.floor(
+                                            <span class="text-gray-200">
+                                                {Math.floor(
                                                     track.duration / 60,
                                                 )}:{Math.round(
                                                     track.duration % 60,
                                                 )
                                                     .toString()
-                                                    .padStart(2, "0")}</span
-                                            >
+                                                    .padStart(2, "0")}
+                                            </span>
                                         </div>
                                         <div class="flex items-center gap-2">
                                             <span>Styles</span>
@@ -351,7 +384,9 @@
                                                     </span>
                                                 {/each}
                                             {:else}
-                                                <span class="text-gray-200">N/A</span>
+                                                <span class="text-gray-200">
+                                                    N/A
+                                                </span>
                                             {/if}
                                         </div>
                                         <div class="flex items-center gap-2">
@@ -361,14 +396,14 @@
                                                     {track.bpm}
                                                 {:else}
                                                     N/A
-                                                {/if}</span
-                                            >
+                                                {/if}
+                                            </span>
                                         </div>
                                         <div class="flex items-center gap-2">
                                             <span>Uploaded</span>
-                                            <span class="text-gray-200"
-                                                >{track.uploadedAt.toDateString()}</span
-                                            >
+                                            <span class="text-gray-200">
+                                                {track.uploadedAt.toDateString()}
+                                            </span>
                                         </div>
                                     </div>
                                 </div>
@@ -538,13 +573,13 @@
             {#if totalPages > 1}
                 <div class="flex flex-col items-center gap-3 py-6">
                     <div class="text-sm text-gray-400">
-                        Showing page <span class="font-medium text-gray-200"
-                            >{currentPage}</span
-                        >
+                        Showing page <span class="font-medium text-gray-200">
+                            {currentPage}
+                        </span>
                         of
-                        <span class="font-medium text-gray-200"
-                            >{totalPages}</span
-                        >
+                        <span class="font-medium text-gray-200">
+                            {totalPages}
+                        </span>
                         ({totalTracks} tracks)
                     </div>
 
@@ -637,8 +672,9 @@
                 <p class="mt-3 text-sm text-gray-400">
                     Are you sure you want to delete <span
                         class="font-medium text-white"
-                        >{trackToDelete.title}</span
-                    >?
+                    >
+                        {trackToDelete.title}
+                    </span>?
                 </p>
                 <div class="mt-6 flex justify-end gap-3">
                     <button
@@ -659,7 +695,7 @@
                                     () => (showFormResult = false),
                                     5000,
                                 );
-                                update();
+                                await update();
                             };
                         }}
                     >
