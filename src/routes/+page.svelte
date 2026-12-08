@@ -113,10 +113,8 @@
     onMount(() => {
         // Get the flash messages
         flashMessages = getFlash();
-        $inspect(flashMessages, flashMessages[0], flashMessages.length);
         if (flashMessages.length > 0) {
             showFlashMessage = true;
-            $inspect(showFlashMessage);
             setTimeout(() => (showFlashMessage = false), 5000);
         }
 

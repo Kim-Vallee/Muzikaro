@@ -4,7 +4,6 @@
     import type { PageProps } from "./$types";
     import { goto } from "$app/navigation";
     import { enhance } from "$app/forms";
-    import { redirect } from "@sveltejs/kit";
     import { setFlash, type FlashMessage } from "$lib/flash";
 
     let { data }: PageProps = $props();
@@ -12,7 +11,6 @@
     let wavesurfer: WaveSurfer;
     let isPlaying: boolean = $state(false);
     let coverDialog: HTMLDialogElement;
-    let showFormResult: boolean | null = $state(false);
 
     const isAuthenticated = $derived(data.isAuthenticated);
 
@@ -171,7 +169,7 @@
                             </button>
 
                             <form
-                                action="/?/hide_track"
+                                action="?/hide_track"
                                 method="POST"
                                 use:enhance
                             >
